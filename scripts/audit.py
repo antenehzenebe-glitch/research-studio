@@ -16,7 +16,7 @@ import os
 import re
 import sys
 
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 
 KINDS = {"O", "I", "U", "D"}
 KIND_ALIASES = {
@@ -79,6 +79,16 @@ OVERCLAIM = [
     (re.compile(r"\b(proves?|proven|definitively|conclusively)\b", re.I),
      "certainty word; check it is warranted"),
 ]
+# Null-result overstatement: wording that turns an imprecise or non-significant
+# estimate into a firm "no effect". Warnings only; the CI decides.
+NULL_OVERCLAIM = re.compile(
+    r"\b(did not (reduce|improve|prevent|lower|decrease|increase|affect|change)"
+    r"|does not (reduce|improve|prevent|work)|had no (effect|benefit|impact)"
+    r"|has no (effect|benefit)|no effect\b|ineffective|showed no benefit"
+    r"|precise(ly estimated)? (estimates? )?(near|around|close to|at) the null"
+    r"|most rigorous)", re.I)
+NULL_SAFE = re.compile(r"\b(not (evidence|proof) of no|absence of evidence|cannot (conclude|exclude)|"
+                       r"never write|do not write|instead of)\b", re.I)
 
 SECTION_ALIASES = {
     "limitations": ["limitation", "unknown", "open question", "uncertaint", "gap",
@@ -228,6 +238,9 @@ def audit(doc_path, ledger_paths, doc_type="auto"):
             err("unrecorded_claim", "states an approval, grant, or completed validation with no record; cite the record or rephrase as planned", where)
         if PAST_WORK.search(s) and not NEGATION.search(s):
             warn("past_tense_work", "describes work as done ('we ...'); check it actually happened", where)
+        if NULL_OVERCLAIM.search(s) and not NULL_SAFE.search(s):
+            warn("null_overclaim", f"'{NULL_OVERCLAIM.search(s).group(0)}': check the CI supports this; "
+                 "prefer 'imprecise' or 'no clear difference; effects larger than X unlikely'", where)
         for pattern, label in OVERCLAIM:
             if pattern.search(s) and not re.search(r"\b(not|no|never|without|cannot|does not)\b.{0,30}" + pattern.pattern, s, re.I):
                 warn("overclaim", label, where)

@@ -105,8 +105,9 @@ a label, not a gate.
   scenario calculation as assumption-based.
 - No causation from association without stated identifying assumptions; no
   novelty from a bounded search ("not found in the N sources examined", never
-  "no studies exist"); no equivalence from a non-significant result; no
-  subgroup result replacing the overall result.
+  "no studies exist"); no equivalence or "no effect" from a non-significant
+  result (say what the CI allows); no subgroup result replacing the overall
+  result. The abstract and conclusion are never stronger than the results.
 - State coverage: what was examined, what was not (supplements, unpacketed
   references, other databases), and how that limits the conclusions.
 - Keep disagreement visible; explain it by design, population, dose, measure,

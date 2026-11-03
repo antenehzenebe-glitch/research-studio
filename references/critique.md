@@ -38,6 +38,9 @@ else's design, review, or proposal. Label your own critique of your own draft
 - **Coverage:** does the document say what it did not examine?
 - **Consistency:** do the tables, text, ledger, and abstract say the same
   thing?
+- **Calibration:** is any sentence in the abstract or conclusion stronger than
+  the estimate behind it ("did not reduce" for a wide CI, "precise" for an
+  imprecise one, "rigorous" for an open-label trial)?
 
 ## Critiquing someone else's document
 

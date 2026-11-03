@@ -88,6 +88,23 @@ Do not correct the source; report both values and say which you used.
   equivalence or "no effect", and give the CI so the reader sees what was
   excluded.
 
+## Calibrate the abstract and conclusion (last pass, every time)
+
+Readers quote the abstract and conclusion, so they must never be stronger
+than the results. For each sentence there, find the estimate behind it and
+pick the wording its CI allows:
+
+| What the CI shows | Write | Never write |
+|---|---|---|
+| Excludes the null | "reduced (RR 0.62, 95% CI 0.45 to 0.85)" | "proved", "eliminated" |
+| Includes the null and is wide (spans meaningful benefit and harm) | "imprecise; compatible with benefit, no difference, or harm" | "did not reduce", "no effect", "precise" |
+| Includes the null and is narrow | "no clear difference; effects larger than X were unlikely" | "no effect" without the bound |
+| Mixed across studies | describe each estimate; say the evidence is inconsistent | "the trials show no benefit" |
+
+Describe a study as large, rigorous, or definitive only with the design facts
+that justify it (masked, adequately powered, low attrition), and never more
+favorably in the abstract than in the body.
+
 ## Checklist before delivery
 
 - Review type and boundary are stated in the abstract and methods.
@@ -96,6 +113,8 @@ Do not correct the source; report both values and say which you used.
   method, and secondary-outcome status are visible where they apply.
 - The Methods state the contrast rule, and Results follow it.
 - Every direction or agreement statement is checked against the estimates.
+- Abstract and conclusion passed the calibration table; none is stronger
+  than the results section.
 - Harmful or contrary findings are reported as prominently as favorable ones.
 - Each disagreement has a candidate explanation tied to a study feature, or is
   marked unexplained.

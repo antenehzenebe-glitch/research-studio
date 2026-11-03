@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-11-03)
+
+- review.md: a calibration pass for the abstract and conclusion (a wording
+  table keyed to what the CI shows; quality words such as "rigorous" only
+  with design facts). critique.md and the SKILL.md hard rules gain the same check.
+- audit.py: `null_overclaim` warning ("did not reduce", "no effect",
+  "precise estimates near the null", "most rigorous"). On earlier outputs it
+  flags the exact sentences raters penalized. 40 tests.
+
 ## 1.1.0 (2026-11-03)
 
 General fixes for the gaps all three R1 raters found (see EVALUATION.md).

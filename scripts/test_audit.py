@@ -185,6 +185,20 @@ class Warnings(Base):
         self.assertIn("overclaim", w)
         self.assertIn("past_tense_work", w)
 
+    def test_null_overclaim(self):
+        for bad in ("Melatonin did not reduce delirium.", "The drug had no effect on falls.",
+                    "The two largest trials gave precise estimates near the null.",
+                    "S06 was among the most rigorous trials."):
+            with self.subTest(bad=bad):
+                r = self.run_audit(GOOD_DOC + "\n" + bad + "\n")
+                self.assertIn("null_overclaim", self.codes(r, "warnings"))
+                self.assertEqual(r["errors"], [])
+
+    def test_calibrated_null_wording_is_fine(self):
+        doc = GOOD_DOC + ("\nThe estimate was imprecise (RR 0.75, 95% CI 0.48 to 1.17); "
+                          "this is not evidence of no effect.\n")
+        self.assertNotIn("null_overclaim", self.codes(self.run_audit(doc), "warnings"))
+
     def test_unreconciled_unknown(self):
         ledger = GOOD_LEDGER + 'U-02,U,"Recruitment velocity per quarter","Searched packet","p","l",unresolved\n'
         self.assertIn("u_not_reconciled", self.codes(self.run_audit(ledger=ledger), "warnings"))

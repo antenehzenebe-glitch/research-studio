@@ -113,6 +113,13 @@ class HonestDraftPasses(Base):
         doc = GOOD_DOC + "\nSRC-001 reported that the outcome algorithm has been validated.\n"
         self.assertEqual(self.run_audit(doc)["errors"], [])
 
+    def test_lookalike_token_with_other_digit_width_is_not_an_id(self):
+        ledger = GOOD_LEDGER + 'D-01,D,"x","Inputs: O-01","d","l",supported\n'
+        doc = GOOD_DOC.replace("D-01", "D01")
+        ledger = ledger.replace("D-01", "D01")
+        doc += "\nParticipants took vitamin D3 daily.\n"
+        self.assertEqual(self.run_audit(doc, ledger)["errors"], [])
+
     def test_unknown_named_in_text_but_missing_from_ledger_is_warning(self):
         doc = GOOD_DOC + "\nU-07: device standards were not read.\n"
         r = self.run_audit(doc)

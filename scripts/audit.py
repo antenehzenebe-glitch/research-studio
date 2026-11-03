@@ -238,7 +238,7 @@ def audit(doc_path, ledger_paths, doc_type="auto"):
 
     # Ledger checks.
     ledger_ids, kinds_count, u_rows = set(), {k: 0 for k in KINDS}, []
-    prefix_kinds = {}
+    prefix_kinds, prefix_widths = {}, {}
     ledger_sources = set()
     for path in ledger_paths:
         try:
@@ -271,6 +271,7 @@ def audit(doc_path, ledger_paths, doc_type="auto"):
             pm = re.match(r"^(.*?)(\d+)$", rid)
             if pm and pm.group(1):
                 prefix_kinds.setdefault(pm.group(1), set()).add(kind)
+                prefix_widths.setdefault(pm.group(1), set()).add(len(pm.group(2)))
             if status == "unsupported":
                 err("ledger_status", f"{rid}: 'unsupported' is not a status; cut the claim or rewrite it as a U row", where)
             elif status and status not in STATUSES:
@@ -300,6 +301,10 @@ def audit(doc_path, ledger_paths, doc_type="auto"):
             for m in pat.finditer(text):
                 token = m.group(1) + m.group(2)
                 if token in ledger_ids:
+                    continue
+                widths = prefix_widths.get(m.group(1), set())
+                if len(widths) == 1 and len(m.group(2)) not in widths:
+                    # Different digit width from every ledger ID (for example "vitamin D3" vs D01): not an ID.
                     continue
                 where = f"{doc_path}:{line_of(text, m.start())}"
                 if prefix_kinds.get(m.group(1)) == {"U"}:

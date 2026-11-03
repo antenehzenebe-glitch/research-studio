@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-11-03)
+
+- Auditor: a token whose digit width differs from every ledger ID with that
+  prefix is not treated as an ID ("vitamin D3" vs D01). Found in the
+  head-to-head; test added (38 tests).
+- EVALUATION.md: blinded head-to-head against scientific-paper-studio on D2,
+  R1 and P2. RS +6.0 on D2, tied on P2, -7.5 on R1; mean -0.5. Exploratory,
+  agent raters, not held out.
+
 ## 1.0.0 (2026-11-03)
 
 First build, from the approved DESIGN.md.

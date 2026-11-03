@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (2026-11-03)
+
+General fixes for the gaps all three R1 raters found (see EVALUATION.md).
+
+- review.md: per-study appraisal (outcome primary or secondary, early stopping,
+  sample size reached, missing-data method, ITT, ascertainment, authors'
+  caveats); recompute the sources' own numbers and record mismatches as
+  conflicted `D` rows; an explicit contrast rule in Methods; direction words
+  only when the point estimates support them.
+- SKILL.md workflow step 3: the same source-number and design-weakness checks
+  for every document type.
+- Tuned on R1 feedback, so an R1 rerun is not independent evidence; the
+  held-out test is R2.
+
 ## 1.0.1 (2026-11-03)
 
 - Auditor: a token whose digit width differs from every ledger ID with that

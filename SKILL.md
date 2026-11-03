@@ -79,6 +79,10 @@ a label, not a gate.
 3. **Read and extract.** Pull `O` rows with exact locators (section, table,
    figure, paragraph). Keep each finding tied to its own population, design,
    comparator, outcome, and time window. Record numbers with units and CIs.
+   Recompute what each source's own data allow (percentages, p vs CI, text vs
+   tables); record mismatches as `D` rows with status `conflicted`. Note each
+   study's design weaknesses (early stopping, missing-data method, primary or
+   secondary outcome, authors' own caveats) as you go.
 4. **Reason.** Write `I` rows that link to the `O` rows they rest on. Write
    `U` rows for every gap that matters, with the work that would close it.
 5. **Draft from the ledger,** answer first. Tables where the reader compares

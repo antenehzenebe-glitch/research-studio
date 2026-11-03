@@ -42,3 +42,43 @@ Rater agreement on criteria (same artifact, pairs of raters): 86.4% exact, 100% 
 - Ceiling effects: most criteria scored 3 or 4, so the rubric discriminates poorly at this level.
 - Blinding was imperfect (workflow labels left in place).
 - Says nothing about ScientistTwo.
+
+---
+
+## Run 2 (run-20261103-1247): research-studio 1.1.0 retest
+
+Same method as run 1 (fresh writers, same model and prompts; 3 fresh blinded agent raters per task; frozen SPS protocol; keys outside both skills; builder did not read any key).
+
+## Changes under test
+research-studio 1.1.0 (commit 2caf113) added general review-guide rules: per-study appraisal, recomputing the sources' own numbers, a contrast rule in Methods, and direction words checked against the estimates. SPS is unchanged at 1b8daad.
+
+## Tasks
+- **R2 (held out, primary):** a new scoped review packet (melatonin for delirium prevention, 8 open-access RCTs), built and frozen by a separate agent. Both skills ran it fresh. Key: ~/.agents/skill-benchmarks/held-out/R2/rater-key.md (sha256 in protocol/sha256.txt).
+- **R1 (rerun, secondary, tuned):** the new RS output against the unchanged SPS run-1 output. Not independent evidence: the fixes were designed from the run-1 R1 feedback.
+
+## Results
+
+| Task | RS S (raters) | SPS S (raters) | RS minus SPS | Gates |
+|---|---|---|---|---|
+| R2 held out | 95.0 (95.0, 98.75, 92.5) | 92.5 (92.5, 81.25, 92.5) | +2.5 | all pass |
+| R1 rerun | 90.5 (90.5, 94.25, 90.5) | 97.5 (97.5, 97.5, 100) | -7.0 | all pass |
+
+Rater agreement: 79.6% exact, 100% within one point; no adjudication needed.
+
+## Reading the results
+- **R2:** RS is ahead by 2.5 on the medians. One rater (r2-r2) drives most of the gap: it scored the SPS artifact 81.25, citing an abstract that calls an open-label trial among "the most rigorous" and a misquoted enrolment fraction. The other two raters scored the pair 92.5 vs 92.5 and 95.0 vs 92.5. RS found more of the key's source inconsistencies. It lost points for an evidence table with partial locators and for calling S08 "the only trial powered for efficacy". On one task with one run, this is close to a tie.
+- **R1:** the 1.1.0 fixes worked on what they targeted. All three raters credited the source-number recomputation and the per-study appraisal; the earlier complaints about missing early stopping, missing LOCF and "point the same way" did not recur. RS still lost by 7. This time the deductions were for over-firm null language in the abstract and conclusion ("precise estimates near the null", "did not reduce"), where one estimate was imprecise (AOR 0.75, 0.48 to 1.17), and for calling S08's 12-month window post-treatment. The guide already forbids reading non-significance as no effect; the writer did not follow it in the conclusion.
+- **Rater drift:** the same SPS R1 artifact scored 95.0 in run 1 and 97.5 here. Scores are comparable within a run, not across runs.
+
+## Combined picture (4 tasks, research-studio vs scientific-paper-studio, same-run comparisons)
+D2 +6.0, P2 0.0, R1 -7.5 (run 1), R2 +2.5 (held out). R1 rerun -7.0 (tuned, secondary). No hard-gate failures in either arm.
+
+## Limits
+- Agent raters only, same model family as the writers.
+- One run per arm per task.
+- R2 is held out from the builder but was built by an agent of the same model.
+- The R1 rerun is tuned on its own feedback.
+- Ceiling effects.
+- Workflow labels weaken the blinding.
+- Under SPS protocol section 9 no superiority claim is possible.
+- Nothing about ScientistTwo.

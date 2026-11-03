@@ -13,6 +13,9 @@ General fixes for the gaps all three R1 raters found (see EVALUATION.md).
   for every document type.
 - Tuned on R1 feedback, so an R1 rerun is not independent evidence; the
   held-out test is R2.
+- Retest (EVALUATION.md, run 2): held-out R2 +2.5 vs SPS (close to a tie);
+  R1 rerun -7.0 (targeted gaps fixed; lost on over-firm null wording in the
+  conclusion).
 
 ## 1.0.1 (2026-11-03)
 

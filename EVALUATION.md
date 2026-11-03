@@ -82,3 +82,57 @@ D2 +6.0, P2 0.0, R1 -7.5 (run 1), R2 +2.5 (held out). R1 rerun -7.0 (tuned, seco
 - Workflow labels weaken the blinding.
 - Under SPS protocol section 9 no superiority claim is possible.
 - Nothing about ScientistTwo.
+
+---
+
+## Run 3 (run-20261103-1312): research-studio 1.2.0 on a second held-out review
+
+Same method as runs 1 and 2. Fresh writers with the same model and prompts. Three fresh blinded agent raters. The frozen SPS protocol. The key held outside both skills, and not read by the builder.
+
+## Change under test
+research-studio 1.2.0 (commit 49ca175) adds a calibration pass for the abstract and conclusion (wording keyed to what the CI shows) and an auditor warning, `null_overclaim`. scientific-paper-studio is unchanged at 1b8daad.
+
+## Task
+R3 is held out: a new scoped review (IV esketamine for postpartum depression, 8 open-access RCTs). A separate agent built and froze it. Key: ~/.agents/skill-benchmarks/held-out/R3/rater-key.md (sha256 in protocol/sha256.txt).
+
+## Results
+
+| Rater | RS | SPS | RS minus SPS |
+|---|---|---|---|
+| r3-r1 | 94.5 | 92.5 | +2.0 |
+| r3-r2 | 92.5 | 98.75 | -6.25 |
+| r3-r3 | 96.25 | 95.0 | +1.25 |
+| **Median of criteria (S, GAS)** | **97.5** | **95.0** | **+2.5** |
+
+All hard gates passed. Rater agreement was 77.8% exact and 100% within one point, so no adjudication was needed.
+
+## Reading the results
+- Two of three raters favored RS, one strongly favored SPS. The criterion-median S favors RS by 2.5.
+- **Calibration:** no rater criticized RS for overstating the null, and the RS auditor found 0 `null_overclaim` sentences in it. One rater docked SPS for calling two trials "null" or "no reduction", and the RS auditor flags 1 such sentence in SPS's output.
+- **Where RS lost points:**
+  - It said S07's six-week result held across its sensitivity thresholds, but did not say in the main text that the protocol threshold's CI crosses 1. That fact appeared only in the ledger.
+  - It used one wrong denominator (375 vs 451 recruited).
+  - Its table is dense, and the review opens with workflow preamble.
+- **Where SPS lost points:**
+  - It wrongly claimed that every trial excluded prior mood disorders.
+  - It made one first-week count error in the abstract.
+  - It misgrouped one analysis as intention-to-treat.
+  - SPS explained the disagreements between trials better. It also found an extra source inconsistency (the S01 infant-sex P value).
+
+## Limits
+Agent raters only, from the same model family as the writers. One run per arm. The packet was built by an agent of the same model. Ceiling effects. Workflow labels left in place. This cannot support a superiority claim. Nothing about ScientistTwo.
+
+---
+
+## Summary across all runs (same-run comparisons, RS minus SPS, criterion-median S)
+
+| Task | Held out from builder | RS version | Difference |
+|---|---|---|---|
+| D2 design | no | 1.0.0 | +6.0 |
+| P2 proposal | no | 1.0.0 | 0.0 |
+| R1 review | no | 1.0.0 | -7.5 |
+| R1 rerun | no, tuned on its feedback | 1.1.0 | -7.0 |
+| R2 review | yes | 1.1.0 | +2.5 |
+| R3 review | yes | 1.2.0 | +2.5 |
+
+No hard-gate failure in any of 30 ratings per arm. On the two held-out tasks research-studio scored 2.5 points higher each time; the raters split 2 to 1 on both. That is a small, consistent edge, not demonstrated superiority (agent raters, one run per arm, ceiling effects; SPS protocol section 9 not met).

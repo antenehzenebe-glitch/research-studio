@@ -8,6 +8,8 @@
 - audit.py: `null_overclaim` warning ("did not reduce", "no effect",
   "precise estimates near the null", "most rigorous"). On earlier outputs it
   flags the exact sentences raters penalized. 40 tests.
+- Held-out retest R3 (EVALUATION.md, run 3): RS 97.5 vs SPS 95.0 (+2.5; raters
+  2 to 1); no calibration complaint against RS.
 
 ## 1.1.0 (2026-11-03)
 

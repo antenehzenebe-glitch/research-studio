@@ -129,7 +129,8 @@ python3 <skill>/scripts/audit.py DOC.md [MORE.md ...] --ledger LEDGER.csv [--vau
 ```
 
 Several files are reported one by one, then as a combined total; `--vault`
-checks every `[[wikilink]]` resolves. Fix every error. Errors are integrity
+checks every `[[wikilink]]` resolves; `--extra FILE` (a build script with
+generated tables, say) counts for content coverage only. Fix every error. Errors are integrity
 defects only (bare placeholders, citing a
 source missing from references, `O` rows without a locator, `supported` rows
 without support, unrecorded approvals or completions). Warnings are worth a

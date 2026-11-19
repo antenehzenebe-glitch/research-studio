@@ -441,6 +441,80 @@ class MultipleDocuments(Base):
         self.assertIn("u_not_reconciled", [w["code"] for w in rs["combined"]["ledger_warnings"]])
 
 
+class Robustness131(Base):
+    def test_empty_no_frontmatter_and_unterminated_frontmatter(self):
+        for doc in ("", "Plain text, no frontmatter.\n", "---\ntype: proposal\nstatus: draft\nNo closing line.\n"):
+            with self.subTest(doc=doc[:20]):
+                r = self.run_audit(doc, None)
+                self.assertEqual(r["errors"], [])
+                self.assertEqual(r["summary"]["frontmatter"], {})
+
+    def test_single_file_json_keys_compatible_with_1_2_0(self):
+        d, l = self.write("doc.md", GOOD_DOC), self.write("l.csv", GOOD_LEDGER)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            audit.main([d, "--ledger", l, "--json"])
+        r = json.loads(out.getvalue())
+        self.assertTrue({"tool", "version", "document", "ledgers", "type", "result", "summary",
+                         "errors", "warnings", "note"} <= set(r))
+        self.assertTrue({"errors", "warnings", "disclosed_unknowns_inline", "ledger_rows_by_kind",
+                         "disclosed_unknowns_total", "narrative_words"} <= set(r["summary"]))
+        self.assertEqual(set(r["summary"]["ledger_rows_by_kind"]), {"O", "I", "U", "D"})
+
+    def test_more_frontmatter_types(self):
+        for fm, want in (("research-proposal", "proposal"), ("manuscript", "review"), ("reference", "review"),
+                         ("review-protocol", "review"), ("study-design", "design")):
+            with self.subTest(fm=fm):
+                r = self.run_audit(f"---\ntype: {fm}\n---\n" + LABEL + "Design bias protocol.\n", None)
+                self.assertEqual(r["type"], want)
+
+    def test_line_numbers_after_frontmatter(self):
+        doc = "---\ntype: review\n---\n" + LABEL + "Line six TODO.\n\nWe validated the codes.\n"
+        r = self.run_audit(doc, None)
+        self.assertTrue(r["errors"][0]["where"].endswith(":6"), r["errors"])
+        past = [w for w in r["warnings"] if w["code"] == "past_tense_work"][0]
+        self.assertTrue(past["where"].endswith(":8"), past)
+
+    def test_long_line_timing(self):
+        import time
+        vault = os.path.join(self.tmp.name, "vault")
+        os.makedirs(vault)
+        for name, body in (("al", "al. " * 20000), ("wl", "[[" * 20000),
+                           ("many", "".join(f"Sentence {i} reports 3% change in group {i}. " for i in range(20000)))):
+            with self.subTest(case=name):
+                d = self.write(name + ".md", LABEL + body)
+                t0 = time.time()
+                audit.audit(d, [], "auto", vault)
+                self.assertLess(time.time() - t0, 2.0)
+
+    def test_release_prefix(self):
+        r = self.run_audit("# Note\n\nRELEASE: DRAFT (not approved)\n\nText.\n", None)
+        self.assertNotIn("release_label", warn_codes(r))
+        self.assertNotIn("dated_claim", warn_codes(r))
+        r = self.run_audit("# Note\n\nRELEASE: Needs review by an accountable expert before use\n\nText.\n", None)
+        self.assertIn("release_label", warn_codes(r))
+
+    def test_extra_file_counts_for_coverage_only(self):
+        doc = LABEL + "# Review\n\nQuestion and methods. We synthesize; limitations; conclusion.\n"
+        js = self.write("build.js", 'const head = ["Study", "Design", "Population", "Effect (95% CI)"];\n'
+                                    "// Ethics approval was granted. TODO\n")
+        d = self.write("r.md", doc)
+        self.assertIn("content_gap", warn_codes(audit.audit(d, [], "review")))
+        r = audit.audit(d, [], "review", extra=[js])
+        self.assertNotIn("content_gap", warn_codes(r))
+        self.assertEqual(r["errors"], [])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(audit.main([d, "--extra", js]), 0)
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(audit.main([d, "--extra", js + ".missing"]), 2)
+
+    def test_optional_wording_fixes(self):
+        self.assertNotIn("causal_language", warn_codes(
+            self.run_audit(LABEL + "Heart disease is among the leading causes of death.\n", None)))
+        self.assertIn("unsourced_number", warn_codes(
+            self.run_audit(LABEL + "Rates fell 20% (In 2020, a survey).\n", None)))
+
+
 REAL = {
     "privacy": os.path.expanduser("~/Desktop/MBP-OpenAPS-REA-Lab/00_docs/ketone-alerts-privacy-design.md"),
     "privacy_ledgers": [os.path.expanduser("~/Desktop/MBP-OpenAPS-REA-Lab/00_docs/evidence/privacy-evidence-ledger.csv"),

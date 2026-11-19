@@ -6,18 +6,19 @@ penalized. Headings are never required. Python standard library only.
 
 Usage:
   audit.py DOC.md [DOC2.md ...] [--ledger LEDGER.csv ...]
-           [--type design|review|proposal|auto] [--vault DIR]
+           [--type design|review|proposal|auto] [--vault DIR] [--extra FILE ...]
            [--json] [--out NEW_PATH]
 Exit code: 0 if no errors, 1 if errors, 2 on usage or input problems.
 """
 import argparse
+import bisect
 import csv
 import json
 import os
 import re
 import sys
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 
 KINDS = {"O", "I", "U", "D"}
 KIND_ALIASES = {
@@ -106,7 +107,7 @@ MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|A
 CITATION_CS = re.compile(
     r"\[\s*[ODU]\s*:[^\]]*\]|\[\s*I\s*\]|\{\{[^}]+\}\}|\[\d+(?:\s*[,;\u2013\-]\s*\d+)*\]|\[\^[^\]]+\]|"
     r"\[\s*[A-Za-z][\w\-]*\d[\w\-]*(?:\s*[;,]\s*[\w\-]+)*\s*\]|"
-    r"\([^()]*\b(?!" + MONTH + r"\b)[A-Z][A-Za-z'\-]+(?: et al\.?| and [A-Z][\w'\-]+| & [A-Z][\w'\-]+)?,? (?:19|20)\d{2}[a-z]?\b[^()]*\)|"
+    r"\([^()]*\b(?!(?:" + MONTH + r"|In|By|From|Since|Until|Before|After|During|Through|Between|Of|As|At|To|For|And|Or|The|Up|Late|Early|Mid)\b)[A-Z][A-Za-z'\-]+(?: et al\.?| and [A-Z][\w'\-]+| & [A-Z][\w'\-]+)?,? (?:19|20)\d{2}[a-z]?\b[^()]*\)|"
     r"\b[A-Z][A-Za-z'\-]+ et al\.?,? \(?(?:19|20)\d{2}|"
     r"\b[OIUD]-\d{2,3}\b|\bSRC-\d{2,4}\b|\bS\d{2}\b")
 CITATION_CI = re.compile(r"\bPMID\b|\bPMC\d|\bdoi\b|\b10\.\d{4,9}/|\[\s*UNKNOWN\s*:|\bAssumption\s*:", re.I)
@@ -117,12 +118,13 @@ CITATION_KINDS = {
     "template_tags": re.compile(r"\{\{[^}]+\}\}"),
     "numeric": re.compile(r"\[\d+(?:\s*[,;–\-]\s*\d+)*\]"),
     "author_year": re.compile(
-        r"\([^()]*\b(?!" + MONTH + r"\b)[A-Z][A-Za-z'\-]+(?: et al\.?| and [A-Z][\w'\-]+| & [A-Z][\w'\-]+)?,? (?:19|20)\d{2}[a-z]?\b[^()]*\)"
+        r"\([^()]*\b(?!(?:" + MONTH + r"|In|By|From|Since|Until|Before|After|During|Through|Between|Of|As|At|To|For|And|Or|The|Up|Late|Early|Mid)\b)[A-Z][A-Za-z'\-]+(?: et al\.?| and [A-Z][\w'\-]+| & [A-Z][\w'\-]+)?,? (?:19|20)\d{2}[a-z]?\b[^()]*\)"
         r"|\b[A-Z][A-Za-z'\-]+ et al\.?,? \(?(?:19|20)\d{2}"),
 }
 SOFT_PLACEHOLDER = re.compile(
     r"\b(placeholders?|illustrative|to be finali[sz]ed|to be determined|pending biostatistician)\b", re.I)
 CAUSAL = re.compile(r"\b(causally|causal|drives?|causes|caused by|proves|establishes that)\b", re.I)
+CAUSAL_NOUN = re.compile(r"\b(?:leading|common|main|major|top|other|possible|known|root)\s+causes\b", re.I)
 CAUSAL_HEDGE = re.compile(
     r"\b(may|might|suggest\w*|associat\w*|in mice|in animals?|in vitro|preclinical|hypothes\w*|"
     r"not|no|cannot|never|whether)\b|n't", re.I)
@@ -134,7 +136,7 @@ AS_OF = re.compile(
     r"\d{1,2}\s+" + MONTH + r"\.?\s+\d{4}|\d{1,2}/\d{1,2}/\d{2,4})", re.I)
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{1,2}\s+" + MONTH + r"\.?\s+\d{4}|" + MONTH + r"\.?\s+\d{1,2},?\s+\d{4}|"
                   r"\d{1,2}/\d{1,2}/\d{2,4}", re.I)
-LABEL_PREFIX = re.compile(r"^[\s>#*_\-]*(?:\[![^\]]*\][+-]?\s*)?[*_\s]*")
+LABEL_PREFIX = re.compile(r"^[\s>#*_\-]*(?:\[![^\]]*\][+-]?\s*)?[*_\s]*(?:(?i:RELEASE)\s*:\s*)?[*_\s]*")
 DRAFT_LINE = re.compile(r"^DRAFT\s*\(not approved\)", re.I)
 APPROVAL_LINE = re.compile(r"^(?:Approved|G3)\s*[*_]*\s*:\s*(.+)$", re.I)
 ABBREV_END = re.compile(r"\b(?:al|e\.g|i\.e|vs|fig|figs|p|pp|no|nos|approx|ca|cf|ref|refs|eq|sec|"
@@ -147,7 +149,7 @@ REF_HEADING = re.compile(r"^(?:[\dIVX]+[.)]?\s+)?(references?\b|bibliograph\w*|w
                          r"citations\s*$|sources\s*$)", re.I)
 REF_ENTRY = re.compile(r"^\s*(?:SRC-\d|S\d{2}\b|PMID|PMC\d)|(?:19|20)\d{2}|\bdoi\b|\b10\.\d{4,9}/", re.I)
 UNKNOWNS_HEADING = re.compile(r"\b(unknowns?|knowledge gaps?|open questions?|research gaps?)\b", re.I)
-WIKILINK = re.compile(r"!?\[\[([^\]\n]+?)\]\]")
+WIKILINK = re.compile(r"!?\[\[([^\[\]\n]+)\]\]")
 
 SECTION_ALIASES = {
     "limitations": ["limitation", "unknown", "open question", "uncertaint", "gap",
@@ -159,7 +161,22 @@ FRONTMATTER_TYPES = {
     "literature-synthesis": "review", "review": "review", "deep-dive": "review", "references": "review",
     "proposal": "proposal", "specific-aims": "proposal",
     "design": "design", "protocol": "design",
+    "research-proposal": "proposal", "manuscript": "review", "reference": "review", "review-protocol": "review",
 }
+
+
+def frontmatter_type(ft):
+    """Exact map first, then by substring (review words win over protocol, so review-protocol is a review)."""
+    ft = ft.strip().lower()
+    if ft in FRONTMATTER_TYPES:
+        return FRONTMATTER_TYPES[ft]
+    if re.search(r"proposal|aims", ft):
+        return "proposal"
+    if re.search(r"review|synthesis|manuscript|reference|deep-dive", ft):
+        return "review"
+    if re.search(r"design|protocol", ft):
+        return "design"
+    return None
 
 CONTENT_SIGNALS = {
     "design": {
@@ -283,6 +300,12 @@ def line_of(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
+def line_index(text):
+    """Return a pos -> line function in O(log n) per call."""
+    starts = [m.end() for m in re.finditer(r"\n", text)]
+    return lambda pos: bisect.bisect_right(starts, pos) + 1
+
+
 def classify_lines(scan):
     """Per line: dict(heading, level, code, refs, unknowns, list). Regions include subheadings."""
     info, in_code = [], False
@@ -339,13 +362,21 @@ def prose_units(info):
             pieces.append((pos, text[pos:m.start()]))
             pos = m.end()
         pieces.append((pos, text[pos:]))
-        merged = []
+        merged = []  # (offset, [pieces]); only the tail of the last piece is searched, so this stays linear
         for off, piece in pieces:
-            if merged and ABBREV_END.search(merged[-1][1].rstrip()):
-                merged[-1] = (merged[-1][0], merged[-1][1] + " " + piece)
+            if merged and ABBREV_END.search(merged[-1][1][-1].rstrip()[-12:]):
+                merged[-1][1].append(piece)
             else:
-                merged.append((off, piece))
-        return [(start + text.count("\n", 0, off), p.strip()) for off, p in merged if p.strip()]
+                merged.append((off, [piece]))
+        out, line = [], start
+        prev = 0
+        for off, parts in merged:
+            line += text.count("\n", prev, off)
+            prev = off
+            p = " ".join(parts).strip()
+            if p:
+                out.append((line, p))
+        return out
 
     out = []
     for i, d in enumerate(info, start=1):
@@ -391,11 +422,27 @@ def is_release_line(line):
     return False
 
 
+DESIGN_COL = re.compile(r"\b(design|population|participants|study type|setting|sample|cohort)\b")
+RESULT_COL = re.compile(r"\b(results?|estimates?|effects?|outcomes?|findings?|hr|or|rr|95% ci|ci)\b")
+
+
+def has_evidence_table(low):
+    """A table header (markdown, HTML, or a quoted list in a build script) naming a design or population
+    column and a result or estimate column."""
+    lines = low.split("\n")
+    for i, line in enumerate(lines):
+        md = line.lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|[\s:|\-]+\|?\s*$", lines[i + 1])
+        other = "<th" in line or re.search(r"[\"'][^\"']{2,40}[\"']\s*,\s*[\"']", line)
+        if (md or other) and DESIGN_COL.search(line) and RESULT_COL.search(line):
+            return True
+    return False
+
+
 def detect_type(text, fm=None):
     fm = fm or {}
-    ft = fm.get("type", "").strip().lower()
-    if ft in FRONTMATTER_TYPES:
-        return FRONTMATTER_TYPES[ft]
+    ft = frontmatter_type(fm.get("type", ""))
+    if ft:
+        return ft
     t = text.lower()
     headings = "\n".join(m.group(2) for m in (HEADING.match(l) for l in t.splitlines()) if m)
     prop = r"hypothes(?!is-generating|es-generating)|proposal|specific aims|sample size(?!s)|power calculation"
@@ -497,9 +544,10 @@ def vault_index(vault):
     return stems, files
 
 
-def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_mode=False):
+def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, extra=None):
     """Audit one document. With ledger= (pre-loaded), ledger-row findings and U reconciliation
-    are left to the caller (set mode); otherwise they are reported here."""
+    are left to the caller (set mode); otherwise they are reported here. extra: files read only
+    for content-coverage signals (for example a build script that generates tables)."""
     with open(doc_path, encoding="utf-8") as fh:
         text = fh.read()
     fm, scan = split_frontmatter(text)
@@ -519,6 +567,7 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
     def at(line):
         return f"{doc_path}:{line}"
 
+    lineno_text, lineno = line_index(text), line_index(scan)
     info = classify_lines(scan)
     bibliography = is_bibliography(info, fm)
     if bibliography:
@@ -531,17 +580,22 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
     for pattern, label in PLACEHOLDER_ERRORS:
         for m in pattern.finditer(text):
             err("placeholder", f"{label}: '{m.group(0)}'. Explain it as [UNKNOWN: reason] or resolve it.",
-                at(line_of(text, m.start())))
+                at(lineno_text(m.start())))
     unverified = len(UNVERIFIED.findall(DISCLOSED.sub("", scan)))
     unknown_items = sum(1 for d in info if d["unknowns"] and d["list"] and not DISCLOSED.search(d["text"]))
 
     # Approval/completion claims, tense, null wording (frontmatter excluded).
+    cursor = 0
     for sent in sentences(scan):
         s = sent.strip()
         if not s:
             continue
-        pos = scan.find(s[:60])
-        where = at(line_of(scan, max(pos, 0)))
+        pos = scan.find(s[:60], cursor)
+        if pos < 0:
+            pos = scan.find(s[:60])
+        else:
+            cursor = pos
+        where = at(lineno(max(pos, 0)))
         attributed = bool(SOURCE_ID.search(s)) or bool(re.search(r"\b(O-\d+|SRC|source|reported|study|trial|authors)\b", s, re.I))
         if CLAIMED_DONE.search(s) and not NEGATION.search(s) and not attributed:
             err("unrecorded_claim", "states an approval, grant, or completed validation with no record; cite the record or rephrase as planned", where)
@@ -560,7 +614,7 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
         for pattern, label in OVERCLAIM:
             if pattern.search(s) and not re.search(r"\b(not|no|never|without|cannot|does not)\b.{0,30}" + pattern.pattern, s, re.I):
                 warn("overclaim", label, at(line))
-        m = CAUSAL.search(s)
+        m = CAUSAL.search(CAUSAL_NOUN.sub("", s))
         if m and not CAUSAL_HEDGE.search(s):
             warn("causal_language", f"'{m.group(0)}': causal wording; check the design behind it supports causation", at(line))
         if has_stat(s) and not (CITATION_CS.search(s) or CITATION_CI.search(s) or TABLE_CITE.search(s)
@@ -634,7 +688,7 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
                 if len(widths) == 1 and len(m.group(2)) not in widths:
                     # Different digit width from every ledger ID (for example "vitamin D3" vs D01): not an ID.
                     continue
-                where = at(line_of(scan, m.start()))
+                where = at(lineno(m.start()))
                 if ledger["prefix_kinds"].get(m.group(1)) == {"U"}:
                     # A disclosed unknown missing from the ledger is a bookkeeping gap, not a defect of honesty.
                     warn("u_missing_from_ledger", f"unknown {token} is named in the text but has no ledger row", where)
@@ -663,8 +717,13 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
     # Content coverage (warnings only; skipped for a file that is only a reference list).
     dtype = detect_type(scan, fm) if doc_type == "auto" else doc_type
     low = scan.lower()
+    for path in extra or []:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            low += "\n" + fh.read().lower()  # coverage signals only; never scanned for claims
     if not bibliography:
         for label, rx in CONTENT_SIGNALS[dtype].items():
+            if label == "evidence table" and has_evidence_table(low):
+                continue
             if not re.search(rx, low):
                 warn("content_gap", f"no sign of: {label}", doc_path)
 
@@ -697,10 +756,10 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, set_
     }
 
 
-def audit_set(doc_paths, ledger_paths, doc_type="auto", vault=None):
+def audit_set(doc_paths, ledger_paths, doc_type="auto", vault=None, extra=None):
     """Audit several documents that share ledgers. Ledger findings and U reconciliation are reported once."""
     ledger = load_ledgers(ledger_paths)
-    reports = [audit(p, ledger_paths, doc_type, vault, ledger=ledger) for p in doc_paths]
+    reports = [audit(p, ledger_paths, doc_type, vault, ledger=ledger, extra=extra) for p in doc_paths]
     docs = {}
     for p in doc_paths:
         with open(p, encoding="utf-8") as fh:
@@ -779,13 +838,15 @@ def main(argv=None):
     ap.add_argument("--ledger", action="append", default=[], help="CSV ledger; repeatable; shared by all documents")
     ap.add_argument("--type", choices=["auto", "design", "review", "proposal"], default="auto")
     ap.add_argument("--vault", help="check each [[wikilink]] resolves to a .md file under this directory")
+    ap.add_argument("--extra", action="append", default=[],
+                    help="file read only for content-coverage signals (for example generated tables); repeatable")
     ap.add_argument("--json", action="store_true", help="print JSON instead of text")
     ap.add_argument("--out", help="write the JSON report to this NEW path (never overwrites)")
     ap.add_argument("--version", action="version", version=VERSION)
     args = ap.parse_args(argv)
-    for d in args.documents:
+    for d in args.documents + args.extra:
         if not os.path.isfile(d):
-            print(f"no such document: {d}", file=sys.stderr)
+            print(f"no such file: {d}", file=sys.stderr)
             return 2
     if args.vault and not os.path.isdir(args.vault):
         print(f"no such vault directory: {args.vault}", file=sys.stderr)
@@ -794,10 +855,10 @@ def main(argv=None):
         print(f"refusing to overwrite existing file: {args.out}", file=sys.stderr)
         return 2
     if len(args.documents) == 1:
-        report = audit(args.documents[0], args.ledger, args.type, args.vault)
+        report = audit(args.documents[0], args.ledger, args.type, args.vault, extra=args.extra)
         text, failed = render(report), bool(report["errors"])
     else:
-        report = audit_set(args.documents, args.ledger, args.type, args.vault)
+        report = audit_set(args.documents, args.ledger, args.type, args.vault, extra=args.extra)
         text, failed = render_set(report), report["combined"]["errors"] > 0
     if args.out:
         with open(args.out, "x", encoding="utf-8") as fh:

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.3.1 (2026-11-19)
+
+Fixes from the checker's review of 1.3.0.
+
+- Frontmatter types: `research-proposal`, `manuscript`, `reference`,
+  `review-protocol` added; other values matched by substring (review words win
+  over protocol).
+- Speed: the abbreviation merge, the wikilink pattern, and line-number lookups
+  are now linear (20,000 "al. ", 20,000 unclosed `[[`, and 20,000 distinct
+  sentences each run in under 2 s; before, up to 62 s).
+- Release label: an optional `RELEASE:` prefix is accepted, so
+  `RELEASE: DRAFT (not approved)` counts and no longer raises `dated_claim`;
+  `RELEASE: Needs review ...` still does not count.
+- Content coverage: a table header (markdown, HTML, or a quoted list) with a
+  design or population column and a result or estimate column counts as an
+  evidence table; new `--extra FILE` (repeatable) is read for coverage signals
+  only, never for claims.
+- Wording: "leading causes of" is not causal language; "(In 2020, ...)" is not
+  an author-year citation.
+- 71 tests (8 new: empty and unterminated frontmatter, 1.2.0 JSON keys, new
+  frontmatter types, line numbers after frontmatter, timing guards, `RELEASE:`
+  prefix, `--extra`, the two wording fixes).
+
 ## 1.3.0 (2026-11-19)
 
 Audits of three real documents (a `{{Tag}}` narrative review, an Obsidian

@@ -105,9 +105,79 @@ Describe a study as large, rigorous, or definitive only with the design facts
 that justify it (masked, adequately powered, low attrition), and never more
 favorably in the abstract than in the body.
 
+## Narrative and mechanistic reviews
+
+- **Name the type honestly** in the title and methods: narrative, mechanistic,
+  or scoping. Never "systematic" without a protocol, a reported search, and
+  screening.
+- **Reporting aid:** SANRA (Scale for the Assessment of Narrative Review
+  Articles). Name it only; do not quote its items from memory. Any mapping of
+  the document to SANRA needs checking against the published scale.
+- **Grade every mechanism or clinical claim,** inline (`[O: S03 Fig 2; animal]`)
+  or in the ledger `grade` column:
+
+| Grade | Evidence behind the claim |
+|---|---|
+| `H-RCT` | Randomized trial in humans |
+| `H-obs` | Human observational study |
+| `H-surrogate` | Human imaging, biomarker, or other surrogate outcome |
+| `animal` | Animal model (name the species) |
+| `cell` | Cell or tissue culture |
+| `in-silico` | Modeling or simulation |
+| `review` | Another review; primary data not checked |
+
+- **Weakest link.** A mechanism stated in the abstract or conclusion carries
+  its grade there, and is never stronger than its weakest essential link. A
+  chain with one `animal` link is an animal-grade claim.
+- **Causal chain.** Write the pathway as arrows (A -> B -> C). Each arrow needs
+  its own source and grade; an arrow with neither is a `U`. One source never
+  covers a whole chain it did not test end to end.
+- **Words follow grades.** "Drives", "causes", "establishes" only for a link
+  with direct `H-RCT` support; otherwise "is associated with" (`H-obs`) or
+  "in mice, X raised Y" (`animal`). The auditor's `causal_language` warning
+  lists candidates.
+
+## Trial results (for every trial result quoted)
+
+- Primary, secondary, or exploratory outcome.
+- Superiority or non-inferiority; for non-inferiority, the margin and whether
+  superiority was then tested.
+- Effect estimate with 95% CI, and the absolute difference when reported.
+- Background therapy in both arms.
+- Population (for example diabetes or not, prior cardiovascular disease or
+  not, other baseline features that limit transfer).
+- No subgroup claim as the main result; label it subgroup, with the
+  interaction test if reported.
+
+## Verification scope
+
+Say what "verified" means, in the methods and the delivery note: `none`;
+`bibliographic` (the reference exists and its authors, year, journal, and
+PMID or DOI match); or `claim_support` (the cited passage was read and
+supports the claim at its locator). "Verified" with no scope means
+bibliographic at most. Record it per row (`verification_scope` column) or once
+in frontmatter.
+
+## Currency pass (last step, after calibration)
+
+1. List every date-dependent claim: ongoing or awaited trials, approvals and
+   labels, guideline positions, "first", "only", "no trials yet", "to date",
+   "currently", "recently". The auditor's `dated_claim` warning lists
+   candidates.
+2. Recheck each against a current source (registry, regulator, guideline), or
+   turn it into a `U`.
+3. Write "as of <month year>" in the sentence, and the date in the ledger
+   `as_of` column.
+
 ## Checklist before delivery
 
 - Review type and boundary are stated in the abstract and methods.
+- Every statistic has a citation in the same sentence (auditor
+  `unsourced_number`).
+- Narrative or mechanistic: every mechanism claim has a grade; no abstract or
+  conclusion claim is stronger than its weakest link.
+- Trial results pass the trial-results list; verification scope is stated;
+  the currency pass is done.
 - Every study-specific claim has a source ID and a locator.
 - Every report has its per-study appraisal; early stopping, missing-data
   method, and secondary-outcome status are visible where they apply.

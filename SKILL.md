@@ -37,6 +37,12 @@ plans, privacy/consent and system designs), [review.md](references/review.md)
 (proposals, aims, grants). Read only the one you need. When in doubt, pick the
 smaller size; move up if the work grows.
 
+**Narrative or mechanistic review:** grade every mechanism and clinical claim
+(`H-RCT` to `in-silico`), keep each causal arrow sourced, and finish with the
+currency pass ([review.md](references/review.md)). **Linked Obsidian notes:**
+one ledger per hub note or one shared ledger with a `note` column
+([ledger.md](references/ledger.md)).
+
 ## 2. The vocabulary (the only one)
 
 Defined in full in [ledger.md](references/ledger.md). In short:
@@ -119,13 +125,17 @@ a label, not a gate.
 For `standard` and `full`, run:
 
 ```bash
-python3 <skill>/scripts/audit.py DOC.md --ledger LEDGER.csv
+python3 <skill>/scripts/audit.py DOC.md [MORE.md ...] --ledger LEDGER.csv [--vault VAULT_DIR]
 ```
 
-Fix every error. Errors are integrity defects only (bare placeholders, citing a
+Several files are reported one by one, then as a combined total; `--vault`
+checks every `[[wikilink]]` resolves. Fix every error. Errors are integrity
+defects only (bare placeholders, citing a
 source missing from references, `O` rows without a locator, `supported` rows
 without support, unrecorded approvals or completions). Warnings are worth a
-look but are not failures. Disclosed unknowns are counted, never penalized.
+look but are not failures: unsourced numbers, soft placeholders, causal
+wording, date-dependent claims, a missing `DRAFT (not approved)` body line.
+Disclosed unknowns are counted, never penalized.
 The auditor is mechanical: passing it is not scientific validation.
 
 Deliver, in this order and briefly:

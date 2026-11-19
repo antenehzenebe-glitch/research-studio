@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.3.0 (2026-11-19)
+
+Audits of three real documents (a `{{Tag}}` narrative review, an Obsidian
+proposal with author-year citations, a multi-note Obsidian synthesis) passed
+while missing the problems below.
+
+- audit.py, type and labels: frontmatter `type:` decides the document type
+  (`--type` still wins); "hypothesis-generating" and "sample sizes" in prose
+  no longer type a synthesis as a proposal. `release_label` now needs a body
+  line near the top starting `DRAFT (not approved)` or an `Approved:`/`G3:`
+  line with a name and date; frontmatter `status: draft` alone does not count.
+- audit.py, new warnings: `unsourced_number` (a statistic with no citation in
+  the same sentence; printing capped at 15 per code, total shown),
+  `soft_placeholder`, `causal_language`, `dated_claim`, `broken_wikilink`
+  (with `--vault DIR`). Headings are excluded from the overclaim scan.
+- audit.py, citations: `{{Tag}}`, numeric, author-year, PMID and DOI count as
+  citations. A numbered list under a References or Bibliography heading
+  (subheadings included) is a reference list, so its PMIDs never raise
+  `citation_unlisted`; a file that is only a bibliography no longer fails.
+- audit.py, unknowns: `UNVERIFIED` markers and bullets under Unknowns,
+  Knowledge gaps, Open questions, or Research gaps headings are counted.
+- audit.py, sets: several documents in one run; the shared ledger is checked
+  once, `U` rows reconcile across the set (or in their `note`), then a
+  combined total. 63 tests (40 existing unchanged, 23 new).
+- review.md: narrative and mechanistic reviews (SANRA named, evidence grades,
+  weakest-link and causal-chain rules), a trial-results list, verification
+  scope, and a currency pass.
+- proposal.md: hypotheses and power (`D`-row worksheet), preliminary data,
+  animal and gnotobiotic work, omics and biomarker aims, human subjects,
+  one-pager vs full-proposal consistency.
+- ledger.md: optional `grade`, `as_of`, `verification_scope`, `note` columns;
+  an Obsidian convention for linked notes.
+
 ## 1.2.0 (2026-11-03)
 
 - review.md: a calibration pass for the abstract and conclusion (a wording

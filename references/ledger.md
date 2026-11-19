@@ -48,11 +48,33 @@ D-01,D,"Attrition-inflated N = n / (1 - r)","Inputs: n (U-01), r (U-03)","Formul
 - `limitation`: the one thing a skeptical reader should know about this row.
 - Quote cells that contain commas.
 
+## Optional columns
+
+| Column | Values | Use |
+|---|---|---|
+| `grade` | `H-RCT`, `H-obs`, `H-surrogate`, `animal`, `cell`, `in-silico`, `review` | Evidence grade of a mechanism or clinical claim ([review.md](review.md)) |
+| `as_of` | `YYYY-MM-DD` or month and year | Date a date-dependent claim was last checked |
+| `verification_scope` | `none`, `bibliographic`, `claim_support` | How far the row was checked |
+| `note` | Note name, for example `[[Hub note]]` | Which note of a linked set the row belongs to |
+
 ## Inline tags (quick size, or in-text pointers)
 
 `[O: SRC-01 Table 2]`, `[I]`, `[U: reason]`, `[D: inputs]`, or a ledger ID in
 brackets such as `[O-03]`. An unknown in the text is always written
 `[UNKNOWN: reason]` or `[U-04]`, never a bare `[UNKNOWN]`, `TBD`, or `XX`.
+The auditor also accepts `{{Tag}}`, numeric `[12]`, author-year, PMID and DOI
+citations, and counts `UNVERIFIED` markers and bullets under an Unknowns,
+Knowledge gaps, Open questions, or Research gaps heading as disclosed unknowns.
+
+## Obsidian notes and linked sets
+
+- One ledger CSV per hub note, or one shared CSV with a `note` column.
+- Frontmatter: `status` (draft or approved), `updated` (date), `ledger` (path
+  to the CSV), `verification_scope`. Frontmatter `status: draft` does not
+  replace the `DRAFT (not approved)` body line.
+- Audit the set together so the ledger is checked once and each `U` row is
+  reconciled in its own note (or anywhere in the set when `note` is empty):
+  `audit.py hub.md a.md b.md --ledger set.csv --vault VAULT_DIR`.
 
 ## Reconciliation
 

@@ -51,11 +51,58 @@ falsify the hypothesis, and is anything promised that is not in hand?
 10. **Limitations, coverage, references.** Number of sources examined,
     indirectness, what was not searched.
 
+## Hypotheses and power
+
+- The lead hypothesis rests on an adequately powered primary test. Never on a
+  secondary or exploratory test the sample cannot power; if that is the only
+  test, call the hypothesis exploratory.
+- **Power worksheet as `D` rows.** One row per input (effect size, SD,
+  correlation, ICC and cluster size, attrition, alpha, power), each with a
+  source and locator or an `Assumption:` label; then the formula and result.
+  An input with neither is `not_yet_determined`.
+
+## Preliminary data
+
+A separate section: what was done, by whom, n, the result with its CI, and
+where it is recorded. Work not yet done is not preliminary data.
+
+## Animal and gnotobiotic work
+
+- ARRIVE for reporting (name it; check items against the published
+  checklist). IACUC or local animal-ethics protocol status as supplied, or `U`.
+- Sex as a biological variable: both sexes, or the reason for one.
+- Clustering: mice share cages and, in gnotobiotic work, donor microbiota.
+  When treatment is assigned by cage or donor, that is the unit of analysis,
+  and power counts cages or donors, not only mice.
+- Randomization, masked outcome assessment, and exclusion rules set in advance.
+
+## Omics and biomarker aims
+
+- Lock the model (features, preprocessing, thresholds) before the validation
+  data are touched.
+- External validation in an independent cohort; cross-validation is internal.
+- TRIPOD for prediction models (name it; check against the published checklist).
+- Multiplicity across features: false discovery rate or a stated hierarchy;
+  label discovery as discovery.
+
+## Human subjects
+
+- Consent: process, who consents, capacity and minors where relevant.
+- Specimens and sequence data: storage, access, de-identification, sharing
+  (controlled access for genomic or microbiome sequences), and what consent
+  covers.
+- Medication changes: who may change doses, the thresholds that trigger
+  contact or stopping, and who is told. A named accountable clinician owns
+  every change; the proposal states the rule, it does not dose anyone.
+
 ## Companion tables
 
 - **Alignment table:** aim, hypothesis, estimand, outcome, analysis, decision
   rule, one row per aim. Every cell consistent with the text.
 - **Sample-size worksheet** as above.
+- **One-pager vs full proposal.** When both exist, check that aims, primary
+  outcome, instruments, numbers (n, power, effect sizes, durations), and status
+  match. Record each mismatch as a `D` row with status `conflicted` until fixed.
 
 ## Checklist before delivery
 
@@ -63,3 +110,7 @@ falsify the hypothesis, and is anything promised that is not in hand?
 - The model fits the outcome and the estimand.
 - No numeric input is presented as known unless a source gives it.
 - Every resource, approval, and date is either supplied or marked `U`.
+- The lead hypothesis has a powered primary test; every power input is sourced
+  or labeled `Assumption:`.
+- Animal, omics, and human-subjects items covered where they apply; the
+  one-pager matches the full proposal.

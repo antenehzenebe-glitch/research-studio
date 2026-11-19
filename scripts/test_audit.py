@@ -241,6 +241,206 @@ class Cli(Base):
         self.assertEqual(audit.audit(d, [], "design")["summary"]["narrative_words"], 3)
 
 
+LABEL = "DRAFT (not approved)\n\n"
+
+
+def warn_codes(report):
+    return [f["code"] for f in report["warnings"]]
+
+
+class TypeDetection(Base):
+    SYN = ("These findings are hypothesis-generating. Sample sizes were small and the hypothesis-generating "
+           "signals need trials. Hypothesis-generating only.\n")
+
+    def test_frontmatter_type_wins(self):
+        for fm, want in (("literature-synthesis", "review"), ("deep-dive", "review"), ("references", "review"),
+                         ("specific-aims", "proposal"), ("proposal", "proposal"), ("protocol", "design")):
+            with self.subTest(fm=fm):
+                r = self.run_audit(f"---\ntype: {fm}\n---\n" + LABEL + self.SYN, None)
+                self.assertEqual(r["type"], want)
+
+    def test_type_flag_overrides_frontmatter(self):
+        r = self.run_audit("---\ntype: review\n---\n" + LABEL + self.SYN, None, "proposal")
+        self.assertEqual(r["type"], "proposal")
+
+    def test_hypothesis_generating_prose_is_not_a_proposal(self):
+        doc = LABEL + "# Synthesis\n\nThis review synthesizes the literature.\n" + self.SYN
+        self.assertEqual(self.run_audit(doc, None)["type"], "review")
+
+    def test_proposal_headings_still_count(self):
+        doc = LABEL + "# Specific aims\n\n## Hypothesis\nX lowers Y.\n\n## Sample size\nTo follow.\n"
+        self.assertEqual(self.run_audit(doc, None)["type"], "proposal")
+
+
+class ReleaseLabel(Base):
+    def test_frontmatter_status_alone_is_not_a_label(self):
+        r = self.run_audit("---\nstatus: draft\n---\n# Note\n\nText.\n", None)
+        self.assertIn("release_label", warn_codes(r))
+
+    def test_body_draft_line_or_recorded_approval(self):
+        for line in ("DRAFT (not approved)", "> **DRAFT (not approved)**", "Approved: A. Reviewer, 2026-11-10",
+                     "G3: J. Smith approved on 10 November 2026"):
+            with self.subTest(line=line):
+                r = self.run_audit(f"---\nstatus: draft\n---\n# Note\n\n{line}\n\nText.\n", None)
+                self.assertNotIn("release_label", warn_codes(r))
+
+    def test_approval_without_name_and_date_or_too_low(self):
+        for doc in ("# Note\n\nApproved: pending\n", "# Note\n" + "line\n" * 20 + "DRAFT (not approved)\n"):
+            with self.subTest(doc=doc[:20]):
+                self.assertIn("release_label", warn_codes(self.run_audit(doc, None)))
+
+
+class ProseChecks(Base):
+    def test_heading_is_not_an_overclaim(self):
+        r = self.run_audit(LABEL + "## Aim 2 (Prove)\nWe will test it.\n", None)
+        self.assertNotIn("overclaim", warn_codes(r))
+        r = self.run_audit(LABEL + "This proves the mechanism.\n", None)
+        self.assertIn("overclaim", warn_codes(r))
+
+    def test_unsourced_number(self):
+        for bad in ("Mortality fell 35%.", "The trial enrolled 13,299 patients.", "HR 0.74 for the drug.",
+                    "We need 60/arm.", "Mean change was 2.1 (SD 1.0).", "The difference had p<0.05.",
+                    "Adherence was n=40."):
+            with self.subTest(bad=bad):
+                self.assertIn("unsourced_number", warn_codes(self.run_audit(LABEL + bad + "\n", None)))
+
+    def test_cited_numbers_are_fine(self):
+        for ok in ("Mortality fell 35% [O: S01 Table 2].", "Mortality fell 35% [I].", "Mortality fell 35% {{Zinman2015}}.",
+                   "Mortality fell 35% [12].", "Mortality fell 35% [3,4].", "Mortality fell 35% (Smith 2020).",
+                   "Mortality fell 35% (Smith et al., 2020).", "Smith et al. 2020 reported 35% lower mortality.",
+                   "Mortality fell 35% (PMID 12345678).", "Mortality fell 35% (doi:10.1000/xyz).",
+                   "Mortality fell 35% [O-01].", "Assumption: SD 1.2 from the pilot.",
+                   "Mortality fell 35% [UNKNOWN: denominator not reported].", "Aim 2 enrolls children."):
+            with self.subTest(ok=ok):
+                self.assertNotIn("unsourced_number", warn_codes(self.run_audit(LABEL + ok + "\n", None)))
+
+    def test_unsourced_number_print_cap_and_total(self):
+        doc = LABEL + "".join(f"Rate {i} was {i}%.\n\n" for i in range(1, 21))
+        d = self.write("cap.md", doc)
+        r = audit.audit(d, [], "review")
+        self.assertEqual(r["summary"]["unsourced_numbers"], 20)
+        text = audit.render(r)
+        self.assertEqual(text.count("[unsourced_number] statistic"), audit.PRINT_CAP)
+        self.assertIn("5 more not shown (20 total", text)
+
+    def test_table_header_and_author_year_rows(self):
+        doc = LABEL + "| Study | HR (95% CI) |\n|---|---|\n| Smith 2020 | 0.7 (0.5 to 0.9) |\n"
+        self.assertNotIn("unsourced_number", warn_codes(self.run_audit(doc, None)))
+
+    def test_soft_placeholder(self):
+        r = self.run_audit(LABEL + "The effect size is illustrative and pending biostatistician review.\n", None)
+        self.assertIn("soft_placeholder", warn_codes(r))
+        self.assertEqual(r["errors"], [])
+        for ok in ("The effect size is illustrative [U: no pilot data].", "Assumption: an illustrative SD of 1."):
+            with self.subTest(ok=ok):
+                self.assertNotIn("soft_placeholder", warn_codes(self.run_audit(LABEL + ok + "\n", None)))
+
+    def test_causal_language(self):
+        for bad in ("Ketones drive cardioprotection.", "The pathway causally links A to B.", "Obesity causes it."):
+            with self.subTest(bad=bad):
+                self.assertIn("causal_language", warn_codes(self.run_audit(LABEL + bad + "\n", None)))
+        for ok in ("Ketones may drive cardioprotection.", "Butyrate drives repair in mice.",
+                   "This is associated with causal pathways.", "## Causal pathway\nText here."):
+            with self.subTest(ok=ok):
+                self.assertNotIn("causal_language", warn_codes(self.run_audit(LABEL + ok + "\n", None)))
+
+    def test_dated_claim(self):
+        for bad in ("Two trials are ongoing.", "No outcome trials yet exist in type 1 diabetes.",
+                    "It is the only approved agent.", "Results are awaited."):
+            with self.subTest(bad=bad):
+                self.assertIn("dated_claim", warn_codes(self.run_audit(LABEL + bad + "\n", None)))
+        for ok in ("As of November 2026, two trials are ongoing.", "As of 2026-11-19 results are awaited."):
+            with self.subTest(ok=ok):
+                self.assertNotIn("dated_claim", warn_codes(self.run_audit(LABEL + ok + "\n", None)))
+        self.assertNotIn("dated_claim", warn_codes(self.run_audit(LABEL + "Text.\n", None)))
+
+
+class Citations(Base):
+    def test_numbered_list_under_references_with_subheadings(self):
+        doc = (LABEL + "Claim [1].\n\n## References\nListed by topic.\n\n### Trials\n"
+               + "".join(f"{i}. Author {i}. Title. 2020. PMID {12345670 + i}\n" for i in range(1, 9))
+               + "### Guidelines\n[9] Diabetes Care. 2020;43(Suppl 1):S14-S31. doi:10.2337/dc20-S001\n")
+        r = self.run_audit(doc, None)
+        self.assertEqual(r["errors"], [], r["errors"])
+        self.assertEqual(r["summary"]["reference_entries"], 9)
+
+    def test_bibliography_only_file_does_not_fail(self):
+        doc = "# Reference map\n\n## Cardiology\n" + "".join(
+            f"{i}. Author {i}. Title. J Med. 2019;{i}:S{10 + i}. PMID {22345670 + i}\n" for i in range(1, 30))
+        r = self.run_audit(doc, None)
+        self.assertEqual(r["errors"], [])
+        self.assertTrue(r["summary"]["reference_list_only"])
+        self.assertNotIn("content_gap", warn_codes(r))
+
+    def test_citation_kinds_are_counted(self):
+        r = self.run_audit(LABEL + "A {{Tag1}} B (Smith 2020) C [2] D [O: S01 Table 1].\n", None)
+        c = r["summary"]["citations"]
+        self.assertEqual((c["template_tags"], c["author_year"], c["numeric"], c["tags"]), (1, 1, 1, 1))
+
+
+class UnknownsAndVault(Base):
+    def test_unverified_and_unknowns_section_items_are_counted(self):
+        doc = (LABEL + "The dose is UNVERIFIED in the source.\n\n## Knowledge gaps\n- Dose response\n"
+               "- Durability [UNKNOWN: no follow-up beyond 1 year]\n\n## Open questions\n1. Sex differences\n\n"
+               "## Methods\n- not an unknown\n")
+        r = self.run_audit(doc, None)
+        s = r["summary"]
+        self.assertEqual((s["unverified_markers"], s["unknowns_section_items"], s["disclosed_unknowns_inline"]), (1, 2, 1))
+        self.assertEqual(s["disclosed_unknowns_total"], 4)
+        self.assertEqual(r["errors"], [])
+
+    def test_vault_wikilinks(self):
+        vault = os.path.join(self.tmp.name, "vault")
+        os.makedirs(os.path.join(vault, "notes"))
+        for f in ("Note A.md", "fig.png"):
+            open(os.path.join(vault, "notes", f), "w").close()
+        doc = LABEL + "See [[Note A]], [[Note A|alias]], [[notes/Note A#Heading]], ![[fig.png]], [[Missing]].\n"
+        d = self.write("hub.md", doc)
+        r = audit.audit(d, [], "review", vault)
+        broken = [w for w in r["warnings"] if w["code"] == "broken_wikilink"]
+        self.assertEqual(len(broken), 1, broken)
+        self.assertIn("Missing", broken[0]["message"])
+        self.assertNotIn("broken_wikilink", warn_codes(audit.audit(d, [], "review")))
+
+
+class MultipleDocuments(Base):
+    def test_set_reports_each_and_a_combined_total(self):
+        a = self.write("a.md", GOOD_DOC)
+        b = self.write("b.md", LABEL + "Second note [O-01].\n")
+        bad = self.write("bad.md", LABEL + "TODO\n")
+        l = self.write("l.csv", GOOD_LEDGER)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(audit.main([a, b, "--ledger", l]), 0)
+        self.assertIn("combined: pass  2 documents", out.getvalue())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(audit.main([a, bad, "--ledger", l]), 1)
+        rs = audit.audit_set([a, b], [l])
+        self.assertEqual(len(rs["documents"]), 2)
+        self.assertEqual(rs["combined"]["errors"], 0)
+
+    def test_ledger_findings_reported_once_and_u_reconciled_across_set(self):
+        ledger = GOOD_LEDGER + 'O-02,O,"x","SRC-001","d","l",supported\n' \
+                               'U-02,U,"Recruitment velocity per quarter","Searched packet","p","l",unresolved\n'
+        a = self.write("a.md", GOOD_DOC)
+        b = self.write("b.md", LABEL + "## Unknowns\nRecruitment velocity per quarter is unknown (U-02).\n")
+        l = self.write("l.csv", ledger)
+        rs = audit.audit_set([a, b], [l])
+        weak = [w for w in rs["combined"]["ledger_warnings"] if w["code"] == "o_weak_locator"]
+        self.assertEqual(len(weak), 1)
+        self.assertFalse(any(w["code"] == "o_weak_locator" for r in rs["documents"] for w in r["warnings"]))
+        self.assertNotIn("u_not_reconciled", [w["code"] for w in rs["combined"]["ledger_warnings"]])
+        self.assertEqual(rs["combined"]["disclosed_unknowns_total"], 1 + 2)  # inline in a.md + ledger U rows once
+
+    def test_note_column_scopes_reconciliation(self):
+        ledger = ("claim_id,kind,statement,support,status,note\n"
+                  'U-01,U,"Recruitment velocity per quarter","Searched packet",unresolved,[[a]]\n')
+        a = self.write("a.md", LABEL + "Text.\n")
+        b = self.write("b.md", LABEL + "## Unknowns\nRecruitment velocity per quarter.\n")
+        rs = audit.audit_set([a, b], [self.write("l.csv", ledger)])
+        self.assertIn("u_not_reconciled", [w["code"] for w in rs["combined"]["ledger_warnings"]])
+
+
 REAL = {
     "privacy": os.path.expanduser("~/Desktop/MBP-OpenAPS-REA-Lab/00_docs/ketone-alerts-privacy-design.md"),
     "privacy_ledgers": [os.path.expanduser("~/Desktop/MBP-OpenAPS-REA-Lab/00_docs/evidence/privacy-evidence-ledger.csv"),

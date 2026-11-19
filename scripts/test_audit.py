@@ -126,6 +126,12 @@ class HonestDraftPasses(Base):
         self.assertEqual(r["errors"], [])
         self.assertIn("u_missing_from_ledger", self.codes(r, "warnings"))
 
+    def test_inline_pmid_missing_from_references_is_warning(self):
+        doc = GOOD_DOC.replace("## Bias", "Kootte 2017 (PMID 28978426) says so.\n\n## Bias")
+        r = self.run_audit(doc)
+        self.assertEqual(r["errors"], [])
+        self.assertIn("citation_not_in_references", self.codes(r, "warnings"))
+
 
 class DefectsAreCaught(Base):
     def assertError(self, code, **kw):

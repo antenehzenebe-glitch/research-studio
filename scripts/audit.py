@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 
 KINDS = {"O", "I", "U", "D"}
 KIND_ALIASES = {
@@ -709,7 +709,13 @@ def audit(doc_path, ledger_paths, doc_type="auto", vault=None, ledger=None, extr
         warn("no_references", "source IDs are cited but no references section was found", doc_path)
     else:
         for sid in sorted(cited - refs_ids - ledger["sources"]):
-            err("citation_unlisted", f"{sid} is cited but is in neither the references nor the ledger", doc_path)
+            if re.match(r"(?:PMID|PMC)", sid, re.I):
+                # A PMID or PMC id is globally resolvable, so an inline one missing from the
+                # reference list is a bookkeeping gap, not an integrity defect.
+                warn("citation_not_in_references",
+                     f"{sid} is cited inline but is not in the references or ledger; add it to the list", doc_path)
+            else:
+                err("citation_unlisted", f"{sid} is cited but is in neither the references nor the ledger", doc_path)
     citations = {k: len(rx.findall(cite_text)) for k, rx in CITATION_KINDS.items()}
     citations["source_ids"] = len(SOURCE_ID.findall(cite_text))
     ref_entries = sum(1 for d in info if d["refs"] and REF_LIST_LINE.match(d["text"]))

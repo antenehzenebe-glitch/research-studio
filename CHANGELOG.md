@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 (2026-11-19)
+
+- An inline PMID or PMC id that is missing from the reference list is now the
+  warning `citation_not_in_references`, not the error `citation_unlisted`: it is
+  globally resolvable, so the gap is bookkeeping, not integrity. Local source
+  IDs (SRC-nn, Snn) missing from references stay errors. Found when auditing
+  Obsidian notes that cite by inline PMID.
+
 ## 1.3.1 (2026-11-19)
 
 Fixes from the checker's review of 1.3.0.

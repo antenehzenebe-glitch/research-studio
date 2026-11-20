@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.3 (2026-11-19)
+
+- An Obsidian reference callout (`> [!cite]`, also `[!references]`,
+  `[!bibliography]`, `[!sources]`, `[!citations]`) is a reference region until
+  the quote ends, the same as a References heading. Before, notes that keep
+  their references in such a callout raised `no_references` and skipped the
+  citation check. Other callouts (`[!note]` and so on) are unchanged.
+- 75 tests (3 new: a cite callout counts as references, the region ends with
+  the quote, other callouts do not count).
+
 ## 1.3.2 (2026-11-19)
 
 - An inline PMID or PMC id that is missing from the reference list is now the

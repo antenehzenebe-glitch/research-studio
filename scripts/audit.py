@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-VERSION = "1.3.2"
+VERSION = "1.3.3"
 
 KINDS = {"O", "I", "U", "D"}
 KIND_ALIASES = {
@@ -148,6 +148,8 @@ REF_LIST_LINE = re.compile(r"^\s*(?:\d+[.)]|\[\d+\])\s+\S")
 REF_HEADING = re.compile(r"^(?:[\dIVX]+[.)]?\s+)?(references?\b|bibliograph\w*|works cited|literature cited|"
                          r"citations\s*$|sources\s*$)", re.I)
 REF_ENTRY = re.compile(r"^\s*(?:SRC-\d|S\d{2}\b|PMID|PMC\d)|(?:19|20)\d{2}|\bdoi\b|\b10\.\d{4,9}/", re.I)
+REF_CALLOUT = re.compile(r"^\s*>\s*\[!(?:cite|citations?|references?|bibliography|sources)\][-+]?", re.I)
+QUOTE_PREFIX = re.compile(r"^\s*(?:>\s?)+")
 UNKNOWNS_HEADING = re.compile(r"\b(unknowns?|knowledge gaps?|open questions?|research gaps?)\b", re.I)
 WIKILINK = re.compile(r"!?\[\[([^\[\]\n]+)\]\]")
 
@@ -308,11 +310,23 @@ def line_index(text):
 
 def classify_lines(scan):
     """Per line: dict(heading, level, code, refs, unknowns, list). Regions include subheadings."""
-    info, in_code = [], False
+    info, in_code, in_callout = [], False, False
     refs_level = unk_level = None
     for line in scan.split("\n"):
         d = {"heading": False, "code": False, "refs": False, "ref_entry": False, "unknowns": False,
              "list": bool(LIST_ITEM.match(line)), "text": line}
+        # An Obsidian reference callout (> [!cite] ...) is a reference region until the quote ends.
+        if in_callout and not line.lstrip().startswith(">"):
+            in_callout = False
+        if not in_code and REF_CALLOUT.match(line):
+            in_callout = True
+        if in_callout:
+            inner = QUOTE_PREFIX.sub("", line)
+            d["refs"] = True
+            d["list"] = bool(LIST_ITEM.match(inner))
+            d["ref_entry"] = d["list"] or bool(REF_LIST_LINE.match(inner)) or bool(REF_ENTRY.search(inner))
+            info.append(d)
+            continue
         if line.strip().startswith("```"):
             in_code = not in_code
             d["code"] = True

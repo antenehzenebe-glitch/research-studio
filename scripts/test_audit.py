@@ -132,6 +132,27 @@ class HonestDraftPasses(Base):
         self.assertEqual(r["errors"], [])
         self.assertIn("citation_not_in_references", self.codes(r, "warnings"))
 
+    def test_cite_callout_is_a_reference_list(self):
+        doc = GOOD_DOC.replace("## References\nSRC-001. Example source.\n", "") + (
+            "TMAO predicts events (PMID 23614584), see SRC-001.\n\n"
+            "> [!cite] Key references\n> SRC-001. Example source.\n"
+            "> - Tang 2013 *NEJM* 368:1575-84 (PMID 23614584).\n\nProse after the callout.\n")
+        r = self.run_audit(doc)
+        self.assertEqual(r["errors"], [])
+        warns = self.codes(r, "warnings")
+        self.assertNotIn("no_references", warns)
+        self.assertNotIn("citation_not_in_references", warns)
+
+    def test_cite_callout_ends_where_the_quote_ends(self):
+        doc = GOOD_DOC.replace("## References", "> [!cite] Refs\n> Tang 2013 (PMID 23614584).\n\n"
+                               "Later prose cites PMID 21475195.\n\n## References")
+        self.assertIn("citation_not_in_references", self.codes(self.run_audit(doc), "warnings"))
+
+    def test_other_callouts_are_not_reference_lists(self):
+        doc = GOOD_DOC.replace("## References\nSRC-001. Example source.\n", "") + (
+            "> [!note] Aside\n> SRC-001 is cited here (PMID 23614584).\n")
+        self.assertIn("no_references", self.codes(self.run_audit(doc), "warnings"))
+
 
 class DefectsAreCaught(Base):
     def assertError(self, code, **kw):

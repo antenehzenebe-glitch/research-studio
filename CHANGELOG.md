@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.4.0 (2026-11-27)
+
+- **Zotero is the citation authority.** `scripts/zotero.py` matches every DOI,
+  PMID and PMCID in a document against the Zotero library
+  (`~/Zotero/zotero.sqlite`, read from a temp copy — the library is never
+  written, and Zotero need not be running). An article cited before it is in the
+  library is a warning, and `--out` writes those identifiers for Zotero's "Add
+  Item by Identifier", which fetches the metadata so nothing here invents it. A
+  contradiction is an error: a year gap of 2 or more against the library, or a
+  DOI and PMID in one reference entry resolving to two items. An identifier
+  missing from a record the entry already resolves to is its own warning
+  (`zotero_identifier_not_recorded`) and is kept off the `--out` list, so a
+  paper already in the library never gets added twice. One DOI under two titles
+  is a warning, not an error: across every `.md` file under `~/Documents`
+  (13,906 of them on 2026-11-27) it fired 5 times, all 5 one paper cited twice.
+  `--lookup` returns the `ZOT:<itemKey>` to put in a ledger `support` cell;
+  `--collection` scopes the match; `--no-attachment-check` suits a
+  metadata-only library.
+- SKILL.md section 4 step 3 sends every article pulled in into Zotero; section 6
+  runs both checks; ledger.md documents `ZOT:<itemKey> <locator>` as the support
+  anchor for an article.
+- The SKILL.md line cap goes 150 -> 155, in `test_audit.py` and in DESIGN.md
+  together, for the three lines the Zotero step costs (153 lines, 1242 words of
+  an unchanged 1800; the reading-cost targets are untouched).
+- 123 tests in `scripts/test_zotero.py`, against a synthetic library; 75 in
+  `test_audit.py` unchanged.
+
 ## 1.3.3 (2026-11-19)
 
 - An Obsidian reference callout (`> [!cite]`, also `[!references]`,

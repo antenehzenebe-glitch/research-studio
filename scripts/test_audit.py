@@ -587,7 +587,9 @@ class OneVocabulary(unittest.TestCase):
 
     def test_skill_md_is_short(self):
         text = read(os.path.join(SKILL, "SKILL.md"))
-        self.assertLessEqual(len(text.splitlines()), 150)
+        # 150 -> 155 in 1.4.0, the cost of the Zotero check in sections 4 and 6
+        # (153 lines, 1242 words). DESIGN.md says the same; raise both or neither.
+        self.assertLessEqual(len(text.splitlines()), 155)
         self.assertLessEqual(len(text.split()), 1800)
 
     def test_reading_cost_targets(self):

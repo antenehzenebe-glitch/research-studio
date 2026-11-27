@@ -88,7 +88,8 @@ a label, not a gate.
    Recompute what each source's own data allow (percentages, p vs CI, text vs
    tables); record mismatches as `D` rows with status `conflicted`. Note each
    study's design weaknesses (early stopping, missing-data method, primary or
-   secondary outcome, authors' own caveats) as you go.
+   secondary outcome, authors' own caveats) as you go. Every article pulled in
+   goes into Zotero, the citation authority ([ledger.md](references/ledger.md)).
 4. **Reason.** Write `I` rows that link to the `O` rows they rest on. Write
    `U` rows for every gap that matters, with the work that would close it.
 5. **Draft from the ledger,** answer first. Tables where the reader compares
@@ -122,22 +123,24 @@ a label, not a gate.
 
 ## 6. Audit and deliver
 
-For `standard` and `full`, run:
+For `standard` and `full`, run both checks:
 
 ```bash
 python3 <skill>/scripts/audit.py DOC.md [MORE.md ...] --ledger LEDGER.csv [--vault VAULT_DIR]
+python3 <skill>/scripts/zotero.py --check DOC.md [MORE.md ...] --out missing-sources.txt
 ```
 
 Several files are reported one by one, then as a combined total; `--vault`
 checks every `[[wikilink]]` resolves; `--extra FILE` (a build script with
-generated tables, say) counts for content coverage only. Fix every error. Errors are integrity
-defects only (bare placeholders, citing a
-source missing from references, `O` rows without a locator, `supported` rows
-without support, unrecorded approvals or completions). Warnings are worth a
-look but are not failures: unsourced numbers, soft placeholders, causal
-wording, date-dependent claims, a missing `DRAFT (not approved)` body line.
-Disclosed unknowns are counted, never penalized.
-The auditor is mechanical: passing it is not scientific validation.
+generated tables, say) counts for content coverage only. Fix every error.
+Errors are integrity defects only (bare placeholders, citing a source missing
+from references, `O` rows without a locator, `supported` rows without support,
+unrecorded approvals or completions, a document and the library contradicting
+each other). Warnings are worth a look but are not failures: unsourced numbers,
+soft placeholders, causal wording, date-dependent claims, a missing `DRAFT (not
+approved)` body line, an article cited before it is in Zotero. Disclosed
+unknowns are counted, never penalized. The checks are mechanical: passing them
+is not scientific validation.
 
 Deliver, in this order and briefly:
 

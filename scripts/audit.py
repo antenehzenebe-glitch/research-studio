@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-VERSION = "1.3.3"
+VERSION = "1.4.0"
 
 KINDS = {"O", "I", "U", "D"}
 KIND_ALIASES = {

@@ -52,7 +52,7 @@ Phases inside a guide are named steps, never gates or checkpoints.
 - `full` (protocol, full review, full proposal): adds `critique.md` and
   `reporting.md`; one draft, one critique, one revision.
 
-**Progressive disclosure:** SKILL.md at most 150 lines and about 1,500 words.
+**Progressive disclosure:** SKILL.md at most 155 lines and about 1,500 words.
 References, each under about 1,500 words: `ledger.md`, `design.md`,
 `review.md`, `proposal.md`, `critique.md`, `reporting.md`. No legacy schemas,
 no benchmark material inside the skill.
@@ -72,6 +72,20 @@ no benchmark material inside the skill.
   reported as warnings.
 - Output: short text summary plus `--json`. Writes nothing unless `--out` is a
   new path; refuses to overwrite.
+
+**Zotero as citation authority** (`scripts/zotero.py`, Python stdlib only, with tests):
+- The library (`~/Zotero/zotero.sqlite`) is copied to a temp file and read
+  there, never written and never opened in place; Zotero does not need to be
+  running. Identifiers only ever leave the script, never synthesized metadata.
+- Warnings for coverage: an article cited before it is in the library (its
+  identifier written to `--out` for Zotero's own "Add Item by Identifier"), an
+  identifier missing from a record the entry already resolves to, a title or
+  journal divergence, a record with no stored full text.
+- Errors only for contradictions between document and library that formatting
+  cannot explain: a year gap of two or more, a DOI and PMID in one entry that
+  resolve to two different items. Either side can be the wrong one, and the
+  message says so. Found five wrong-DOI records in the live library.
+- Same report shape, `--json`, `--out` and exit codes as the auditor.
 
 **Trigger:** the description names the signal (a design, review, or proposal
 that needs traced claims) and routes elsewhere: clinical narrative prose to

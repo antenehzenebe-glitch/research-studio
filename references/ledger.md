@@ -48,6 +48,49 @@ D-01,D,"Attrition-inflated N = n / (1 - r)","Inputs: n (U-01), r (U-03)","Formul
 - `limitation`: the one thing a skeptical reader should know about this row.
 - Quote cells that contain commas.
 
+## Zotero is the source of record for articles
+
+An article pulled from the literature is cited by its Zotero item key, so the
+`support` cell reads `ZOT:<itemKey> <locator>` — for example
+`ZOT:ABCD1234 §Results Table 2`. A local `SRC-nn` ID stays fine for a
+supplied packet, a protocol, or anything not in the library.
+
+Find or confirm a key before writing the row:
+
+```
+python3 <skill>/scripts/zotero.py --lookup "10.1056/NEJMoa2032183"
+```
+
+The library (`~/Zotero/zotero.sqlite`) is read, never written, and Zotero does
+not need to be open. It is what lets a reader other than you catch a fabricated
+or mis-transcribed citation, so an article you pull in belongs in it before the
+claim it supports goes into the ledger.
+
+Check a finished document against the library:
+
+```
+python3 <skill>/scripts/zotero.py --check DOC.md --out missing-sources.txt
+```
+
+- **Warning — an article cited before it is in the library.** Its identifier
+  goes to `--out`, for pasting into Zotero's "Add Item by Identifier", which
+  fetches the metadata itself. Never hand-build a library record from the
+  document's own text.
+- **Warning — an identifier missing from a record the entry already resolves
+  to.** Add it to that item; do not add a second one for the same article.
+- **Error — the document and the library contradict each other:** a year gap of
+  two or more, or a DOI and PMID in one reference entry that resolve to two
+  different items. Correct whichever side is wrong; a library record can be the
+  wrong one — that is how the Marso/LEADER record was found holding a JAMA
+  Cardiology DOI.
+- One DOI cited in two entries under different titles is a **warning**, not an
+  error: in this vault that shape is almost always one paper cited twice.
+- `--collection "Name"` scopes the match to one collection.
+  `--no-attachment-check` suits a library that holds metadata only.
+- `--lookup` exits 1 when nothing matches, `--check` exits 1 on any error.
+- `--out` refuses to overwrite an existing file and exits 2 without checking
+  anything, so give a second run a new path or delete the first file.
+
 ## Optional columns
 
 | Column | Values | Use |

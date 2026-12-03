@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.1 (2026-12-02)
+
+- **README.md** — install and usage, so a copy handed to someone else is
+  self-explanatory: where the folder goes for Claude Code (personal or
+  per-project), for the desktop app and for claude.ai; how to invoke the skill
+  (`/research-studio`, or let it match on its description); how to run both
+  checkers straight from a shell; and `python3 scripts/test_audit.py &&
+  python3 scripts/test_zotero.py` as the one command that proves a copy is
+  sound (198 tests, no network).
+- No change to the method, the guides or the scripts. Portability confirmed
+  rather than created: the skill holds no absolute path, no user name and no
+  vault reference, imports only the standard library, and uses no syntax newer
+  than Python 3.8.
+
 ## 1.4.0 (2026-11-27)
 
 - **Zotero is the citation authority.** `scripts/zotero.py` matches every DOI,

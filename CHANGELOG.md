@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.2 (2026-12-02)
+
+- **README: "Using it without Claude".** The skill is two separable halves and
+  the second needs no AI: the method is 750 lines of prose to follow with a
+  spreadsheet, and the two checkers are standard-library command-line programs
+  with no network calls, no API keys and no dependencies, which accept plain
+  `.txt` as well as Markdown (Word users export to plain text). The section
+  gives the five-step loop, a worked example with real auditor output on a
+  hand-typed note and ledger, the CI/pre-commit use that follows from the exit
+  code, and what the scripts cannot do — they cannot tell whether a source
+  supports the claim beside it.
+- `scripts/zotero.py` and a `test_zotero.py` fixture no longer name the author;
+  a copy someone else installs reads about "the author's Zotero library", not a
+  particular person's.
+- Clone URLs in the README point at the repository.
+- No change to the method, the guides or the checkers' behaviour.
+
 ## 1.4.1 (2026-12-02)
 
 - **README.md** — install and usage, so a copy handed to someone else is

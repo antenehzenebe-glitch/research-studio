@@ -41,13 +41,13 @@ the host finds it by itself.
 **Claude Code or the Claude desktop app — one person, every project:**
 
 ```bash
-git clone <this-repo> ~/.claude/skills/research-studio
+git clone https://github.com/antenehzenebe-glitch/research-studio.git ~/.claude/skills/research-studio
 ```
 
 **Claude Code — one project, shared with everyone who clones that project:**
 
 ```bash
-git clone <this-repo> .claude/skills/research-studio
+git clone https://github.com/antenehzenebe-glitch/research-studio.git .claude/skills/research-studio
 ```
 
 Commit it there and the skill travels with the project.
@@ -62,7 +62,7 @@ afterwards so the host rescans its skills.
 One editable copy can serve several hosts through a symlink:
 
 ```bash
-git clone <this-repo> ~/src/research-studio
+git clone https://github.com/antenehzenebe-glitch/research-studio.git ~/src/research-studio
 ln -s ~/src/research-studio ~/.claude/skills/research-studio
 ```
 

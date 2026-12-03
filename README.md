@@ -177,3 +177,32 @@ python3 scripts/test_audit.py && python3 scripts/test_zotero.py
 `SKILL.md` opens with a size table — `quick`, `standard`, `full` — that decides
 how much of the skill to read and whether the ledger is a CSV or just inline
 tags. Start smaller than seems right; move up if the work grows.
+
+## Licence and credit
+
+Apache License 2.0 — see [LICENSE](LICENSE). You may use, modify and
+redistribute this work, including commercially.
+
+Two conditions worth knowing before you redistribute it or a derivative of it:
+state the changes you made, and carry the [NOTICE](NOTICE) file with it
+(Apache-2.0 section 4(d)). The NOTICE names the original author, so attribution
+travels with every copy.
+
+If research-studio contributed to published research, a citation is welcome but
+not required:
+
+> Zenebe AW. research-studio: a claim-ledger method and mechanical auditor for
+> research designs, reviews and proposals. Version 1.5.0. 2026.
+> https://github.com/antenehzenebe-glitch/research-studio
+
+## Contributing
+
+Pull requests are welcome from anyone — see [CONTRIBUTING.md](CONTRIBUTING.md)
+for what the project will and will not accept, the four hard constraints
+(standard library only, no network, `zotero.py` never writes, `SKILL.md` under
+155 lines), and the test command every change has to pass.
+
+The most useful single contribution is a **false positive**: a warning or error
+the auditor raises on text that is actually sound, with the smallest document
+that reproduces it.
+

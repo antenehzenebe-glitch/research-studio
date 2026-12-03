@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0 (2026-12-02)
+
+- **Apache-2.0, with attribution that travels.** `LICENSE` holds the licence
+  text; `NOTICE` names the author and must accompany any redistribution or
+  derivative work under section 4(d), which is what makes credit a licence
+  condition rather than a courtesy. A suggested citation sits in both `NOTICE`
+  and the README, marked as welcome but not required.
+- **`CONTRIBUTING.md`.** Anyone may open a pull request. The guide states the
+  rule everything serves (never blur observed, inferred, unknown and planned;
+  never imply the auditor validates anything), the four hard constraints
+  (standard library only, no network calls, `zotero.py` never writes, SKILL.md
+  at or under 155 lines), the test command every change must pass, and what is
+  most useful to send — a false positive with the document that triggered it.
+  Contributions are Apache-2.0 under section 5, so there is no CLA.
+- README gains "Licence and credit" and "Contributing".
+- No change to the method, the guides or the checkers.
+
 ## 1.4.2 (2026-12-02)
 
 - **README: "Using it without Claude".** The skill is two separable halves and

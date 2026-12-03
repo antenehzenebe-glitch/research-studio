@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zotero check for research-studio documents.
 
-Verifies every DOI and PMID cited in a document against Dr. Zenebe's Zotero
+Verifies every DOI and PMID cited in a document against the author's Zotero
 library, which is the citation authority. Missing from the library is a
 warning; a contradiction between the document and the library is an error.
 Nothing is ever written, to the library or from it: this script only compares

@@ -841,7 +841,7 @@ class Collections(Base):
         self.lib.add(title="A paper filed under the gut microbiome collection", doi="10.5555/inside",
                      date="2020-00-00 2020", collections=("Gut Microbiome and CVD",))
         self.lib.add(title="A paper filed only under the lecture collection", doi="10.5555/outside",
-                     date="2020-00-00 2020", collections=("Dr_Zenebe_Lectures",))
+                     date="2020-00-00 2020", collections=("Lectures",))
         self.lib.add(title="A paper in no collection at all", doi="10.5555/uncollected",
                      date="2020-00-00 2020")
 
